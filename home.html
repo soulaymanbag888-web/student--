@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الرئيسية - موقع التلاميد</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        :root { --primary: #6C5CE7; --secondary: #A29BFE; --accent: #00CEC9; --white: #fff; }
+        body { background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; color: var(--white); }
+        
+        .navbar { background: rgba(30,30,60,0.95); padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1000; flex-wrap: wrap; gap: 8px; }
+        .nav-logo { display: flex; align-items: center; gap: 6px; font-size: 1rem; font-weight: 700; color: var(--accent); }
+        .nav-logo i { font-size: 1.3rem; }
+        .nav-links { display: flex; list-style: none; gap: 4px; flex-wrap: wrap; justify-content: center; }
+        .nav-links a { padding: 6px 10px; color: var(--white); text-decoration: none; border-radius: 6px; transition: 0.3s; font-size: 0.75rem; }
+        .nav-links a:hover, .nav-links a.active { background: var(--primary); }
+        .nav-user { display: flex; align-items: center; gap: 8px; }
+        #user-name { color: var(--accent); font-weight: 600; font-size: 0.8rem; }
+        .logout-btn { padding: 6px 10px; background: rgba(225,112,85,0.2); border: 1px solid #E17055; border-radius: 6px; color: #E17055; cursor: pointer; font-size: 0.7rem; }
+
+        .main-content { padding: 15px; max-width: 1200px; margin: 0 auto; }
+
+        .welcome-card { background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 15px; padding: 20px; text-align: center; margin-bottom: 15px; box-shadow: 0 5px 25px rgba(0,0,0,0.2); }
+        .welcome-icon { font-size: 2rem; margin-bottom: 8px; }
+        .welcome-card h2 { font-size: 1.3rem; margin-bottom: 5px; }
+        .welcome-card h2 span { color: var(--accent); font-weight: 900; }
+        .welcome-card p { font-size: 0.85rem; opacity: 0.9; }
+
+        .stats-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .stat-card { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,0.1); }
+        .stat-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+        .stat-icon { width: 35px; height: 35px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .blue { background: linear-gradient(135deg, #0984e3, #74b9ff); }
+        .green { background: linear-gradient(135deg, #00b894, #55efc4); }
+        .orange { background: linear-gradient(135deg, #fdcb6e, #ffeaa7); }
+        .purple { background: linear-gradient(135deg, var(--primary), var(--secondary)); }
+        .stat-info h3 { color: var(--secondary); font-size: 0.65rem; }
+        .stat-number { font-size: 1.3rem; font-weight: 900; }
+
+        .quick-actions h3 { font-size: 1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+        .action-btn { flex: 1; min-width: 100px; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: var(--white); cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; }
+        .action-btn i { font-size: 1.4rem; color: var(--accent); }
+        .action-btn span { font-size: 0.8rem; font-weight: 600; }
+        .action-btn:hover { background: var(--primary); transform: translateY(-2px); }
+
+        .recent-activity h3 { font-size: 1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+        .activity-list { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 15px; border: 1px solid rgba(255,255,255,0.1); }
+        .activity-empty { text-align: center; padding: 20px; color: var(--secondary); }
+        .activity-empty i { font-size: 1.8rem; margin-bottom: 8px; opacity: 0.5; }
+        .activity-empty p { font-size: 0.85rem; }
+        .activity-empty small { opacity: 0.7; font-size: 0.75rem; }
+
+        @media (max-width: 600px) {
+            .navbar { justify-content: center; }
+            .nav-logo, .nav-links, .nav-user { width: 100%; justify-content: center; text-align: center; }
+            .nav-links a { padding: 5px 8px; font-size: 0.65rem; }
+            .main-content { padding: 10px; }
+            .welcome-card { padding: 15px; }
+            .welcome-icon { font-size: 1.5rem; }
+            .welcome-card h2 { font-size: 1.1rem; }
+            .stats-container { grid-template-columns: repeat(2, 1fr); }
+            .action-buttons { flex-direction: column; }
+            .action-btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-logo"><i class="fas fa-graduation-cap"></i><span>موقع التلاميد</span></div>
+        <ul class="nav-links">
+            <li><a href="home.html" class="active"><i class="fas fa-home"></i> الرئيسية</a></li>
+            <li><a href="exercises.html"><i class="fas fa-pencil-alt"></i> التمارين</a></li>
+            <li><a href="lessons.html"><i class="fas fa-book-open"></i> الدروس</a></li>
+            <li><a href="about.html"><i class="fas fa-info-circle"></i> عن الموقع</a></li>
+        </ul>
+        <div class="nav-user"><span id="user-name">مرحباً</span><button id="logout-btn" class="logout-btn"><i class="fas fa-sign-out-alt"></i> خروج</button></div>
+    </nav>
+
+    <div class="main-content">
+        <div class="welcome-card">
+            <div class="welcome-icon"><i class="fas fa-smile-beam"></i></div>
+            <h2>مرحباً يا <span id="welcome-username">طالب</span>!</h2>
+            <p>ممتاز! حان وقت التعلم والممارسة</p>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-icon blue"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-info"><h3>التمارين</h3><p class="stat-number" id="completed-exercises">0</p></div>
+            <div class="stat-card">
+                <div class="stat-icon green"><i class="fas fa-clock"></i></div>
+                <div class="stat-info"><h3>الوقت</h3><p class="stat-number" id="time-spent">0</p></div>
+            <div class="stat-card">
+                <div class="stat-icon orange"><i class="fas fa-star"></i></div>
+                <div class="stat-info"><h3>النقاط</h3><p class="stat-number" id="points">0</p></div>
+            <div class="stat-card">
+                <div class="stat-icon purple"><i class="fas fa-fire"></i></div>
+                <div class="stat-info"><h3>أيام متتالية</h3><p class="stat-number" id="streak">0</p></div>
+        </div>
+
+        <div class="quick-actions">
+            <h3><i class="fas fa-bolt"></i> وصول سريع</h3>
+            <div class="action-buttons">
+                <a href="exercises.html" class="action-btn"><i class="fas fa-pencil-alt"></i><span>التمارين</span></a>
+                <a href="lessons.html" class="action-btn"><i class="fas fa-book"></i><span>الدروس</span></a>
+            </div>
+
+        <div class="recent-activity">
+            <h3><i class="fas fa-history"></i> النشاط الأخير</h3>
+            <div class="activity-list">
+                <div class="activity-empty">
+                    <i class="fas fa-inbox"></i>
+                    <p>لا يوجد نشاط بعد</p>
+                    <small>ابدأ بتمارينك!</small>
+                </div>
+        </div>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyAJHrIvg_X4cyUlgzIq0HtACHfx7xoohvk", authDomain: "student-fe723.firebaseapp.com", projectId: "student-fe723", storageBucket: "student-fe723.firebasestorage.app", messagingSenderId: "716993183092", appId: "1:716993183092:web:e8e99d8b66b91a6e430021", measurementId: "G-BEQ2VGHX03" };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        function updateStatsDisplay(data) {
+            document.getElementById('completed-exercises').textContent = data.completedExercises || 0;
+            document.getElementById('time-spent').textContent = (data.timeSpent || 0) + ' د';
+            document.getElementById('points').textContent = data.points || 0;
+            document.getElementById('streak').textContent = data.streak || 0;
+        }
+
+        function loadUserStats(uid) {
+            db.collection('users').doc(uid).get().then(function(doc) {
+                if (doc.exists) updateStatsDisplay(doc.data());
+            }).catch(function(e) { console.log(e); });
+        }
+
+        function updateUserInfo(user) {
+            if (user) {
+                db.collection('users').doc(user.uid).get().then(function(doc) {
+                    var displayName = 'طالب';
+                    if (doc.exists && doc.data().displayName) displayName = doc.data().displayName;
+                    else if (user.displayName) displayName = user.displayName;
+                    document.getElementById('user-name').textContent = displayName;
+                    document.getElementById('welcome-username').textContent = displayName;
+                }).catch(function(e) {
+                    document.getElementById('user-name').textContent = 'طالب';
+                    document.getElementById('welcome-username').textContent = 'طالب';
+                });
+                loadUserStats(user.uid);
+            }
+        }
+
+        auth.onAuthStateChanged(function(user) {
+            if (!user) window.location.href = 'login.html';
+            else updateUserInfo(user);
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', function() {
+            firebase.auth().signOut().then(function() { window.location.href = 'login.html'; });
+        });
+    </script>
+</body>
+</html>

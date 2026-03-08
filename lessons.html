@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الدروس - موقع التلاميد</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body { background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; color: #fff; }
+        .navbar { background: rgba(30,30,60,0.95); padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1000; flex-wrap: wrap; gap: 10px; }
+        .nav-logo { display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 700; color: #00CEC9; }
+        .nav-logo i { font-size: 1.5rem; }
+        .nav-links { display: flex; list-style: none; gap: 6px; flex-wrap: wrap; justify-content: center; }
+        .nav-links a { padding: 8px 14px; color: #fff; text-decoration: none; border-radius: 8px; transition: all 0.3s; display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 0.85rem; }
+        .nav-links a:hover, .nav-links a.active { background: #6C5CE7; }
+        .nav-user { display: flex; align-items: center; gap: 12px; }
+        #user-name { color: #00CEC9; font-weight: 600; font-size: 0.9rem; }
+        .logout-btn { padding: 8px 14px; background: rgba(225,112,85,0.2); border: 1px solid #E17055; border-radius: 8px; color: #E17055; cursor: pointer; font-size: 0.8rem; }
+        .logout-btn:hover { background: #E17055; color: white; }
+        .main-content { padding: 30px 20px; max-width: 1000px; margin: 0 auto; }
+        .page-header { text-align: center; margin-bottom: 30px; }
+        .page-header h1 { font-size: 1.8rem; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .page-header h1 i { color: #00CEC9; }
+        .lesson-card { background: rgba(255,255,255,0.05); border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s; cursor: pointer; margin-bottom: 20px; }
+        .lesson-card:hover { transform: translateY(-5px); box-shadow: 0 10px 40px rgba(0,0,0,0.3); border-color: #00CEC9; }
+        .lesson-image { height: 120px; background: linear-gradient(135deg, #6C5CE7, #A29BFE); display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .lesson-content { padding: 20px; }
+        .lesson-content h3 { font-size: 1.3rem; margin-bottom: 10px; }
+        .lesson-content p { color: #A29BFE; margin-bottom: 15px; line-height: 1.6; }
+        .lesson-btn { width: 100%; padding: 12px; background: linear-gradient(135deg, #6C5CE7, #A29BFE); border: none; border-radius: 10px; color: white; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        
+        /* Modal */
+        .lesson-detail-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; padding: 20px; overflow-y: auto; }
+        .lesson-detail-modal.active { display: block; }
+        .lesson-detail-content { background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 20px; padding: 30px; max-width: 800px; margin: 20px auto; border: 1px solid #6C5CE7; }
+        .close-lesson { position: absolute; top: 20px; right: 20px; background: #E17055; border: none; border-radius: 50%; width: 40px; height: 40px; color: white; font-size: 1.2rem; cursor: pointer; }
+        
+        .op-section { background: rgba(255,255,255,0.05); border-radius: 14px; padding: 20px; margin: 15px 0; border: 1px solid rgba(255,255,255,0.1); }
+        .op-section h3 { color: #00CEC9; margin-bottom: 15px; font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+        .op-section h3 i { font-size: 1.4rem; }
+        .example { background: rgba(108,92,231,0.2); border-radius: 10px; padding: 15px; margin: 10px 0; }
+        .example p { color: #A29BFE; font-size: 1.1rem; font-family: monospace; margin-bottom: 8px; }
+        .solution { background: rgba(0,184,148,0.15); border-radius: 8px; padding: 12px; margin-top: 10px; border-right: 3px solid #00B894; }
+        .solution p { color: #00B894; font-weight: 600; }
+        .operation-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #6C5CE7, #A29BFE); border: none; border-radius: 10px; color: white; font-size: 1rem; font-weight: 600; cursor: pointer; margin: 8px 0; display: flex; align-items: center; justify-content: space-between; }
+        .operation-btn:hover { transform: scale(1.02); }
+        .operation-btn i { font-size: 1.2rem; }
+        
+        @media (max-width: 768px) { .navbar { justify-content: center; } .nav-logo, .nav-links, .nav-user { width: 100%; justify-content: center; } .lesson-detail-content { padding: 20px; margin: 10px; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-logo"><i class="fas fa-graduation-cap"></i><span>موقع التلاميد</span></div>
+        <ul class="nav-links">
+            <li><a href="home.html"><i class="fas fa-home"></i> الرئيسية</a></li>
+            <li><a href="exercises.html"><i class="fas fa-pencil-alt"></i> التمارين</a></li>
+            <li><a href="lessons.html" class="active"><i class="fas fa-book-open"></i> الدروس</a></li>
+            <li><a href="about.html"><i class="fas fa-info-circle"></i> عن الموقع</a></li>
+        </ul>
+        <div class="nav-user"><span id="user-name">مرحباً</span><button id="logout-btn" class="logout-btn"><i class="fas fa-sign-out-alt"></i> خروج</button></div>
+    </nav>
+
+    <div class="main-content">
+        <div class="page-header">
+            <h1><i class="fas fa-book-open"></i> الدروس</h1>
+        </div>
+        
+        <div class="lesson-card" onclick="showMathLesson()">
+            <div class="lesson-image"><i class="fas fa-calculator"></i></div>
+            <div class="lesson-content">
+                <h3>Les Opérations Mathématiques</h3>
+                <p>الرياضيات - العمليات الحسابية</p>
+                <button class="lesson-btn">voir la leçon - voir le cours</button>
+            </div>
+    </div>
+
+    <div class="lesson-detail-modal" id="lesson-detail">
+        <button class="close-lesson" onclick="closeLessonDetail()">✕</button>
+        <div class="lesson-detail-content">
+            <h2 style="font-size:1.8rem;margin-bottom:20px;background:linear-gradient(135deg,#6C5CE7,#00CEC9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Les Opérations Mathématiques</h2>
+            
+            <!-- Addition -->
+            <div class="op-section">
+                <h3><i class="fas fa-plus"></i> L'Addition (الجمع)</h3>
+                <button class="operation-btn" onclick="this.nextElementSibling.classList.toggle('show')">
+                    <span>Exemples - أمثلة</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div style="display:none;">
+                    <div class="example"><p>5 + 3 = ?</p><div class="solution"><p>✓ Lösung: 5 + 3 = 8</p></div>
+                    <div class="example"><p>12 + 7 = ?</p><div class="solution"><p>✓ Lösung: 12 + 7 = 19</p></div>
+                    <div class="example"><p>25 + 18 = ?</p><div class="solution"><p>✓ Lösung: 25 + 18 = 43</p></div>
+                    <div class="example"><p>100 + 250 = ?</p><div class="solution"><p>✓ Lösung: 100 + 250 = 350</p></div>
+                    <div class="example"><p>456 + 234 = ?</p><div class="solution"><p>✓ Lösung: 456 + 234 = 690</p></div>
+                </div>
+
+            <!-- Soustraction -->
+            <div class="op-section">
+                <h3><i class="fas fa-minus"></i> La Soustraction (الطرح)</h3>
+                <button class="operation-btn" onclick="this.nextElementSibling.classList.toggle('show')">
+                    <span>Exemples - أمثلة</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div style="display:none;">
+                    <div class="example"><p>10 - 4 = ?</p><div class="solution"><p>✓ Lösung: 10 - 4 = 6</p></div>
+                    <div class="example"><p>25 - 8 = ?</p><div class="solution"><p>✓ Lösung: 25 - 8 = 17</p></div>
+                    <div class="example"><p>50 - 15 = ?</p><div class="solution"><p>✓ Lösung: 50 - 15 = 35</p></div>
+                    <div class="example"><p>100 - 37 = ?</p><div class="solution"><p>✓ Lösung: 100 - 37 = 63</p></div>
+                    <div class="example"><p>500 - 123 = ?</p><div class="solution"><p>✓ Lösung: 500 - 123 = 377</p></div>
+                </div>
+
+            <!-- Multiplication -->
+            <div class="op-section">
+                <h3><i class="fas fa-times"></i> La Multiplication (الضرب)</h3>
+                <button class="operation-btn" onclick="this.nextElementSibling.classList.toggle('show')">
+                    <span>Exemples - أمثلة</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div style="display:none;">
+                    <div class="example"><p>4 × 3 = ?</p><div class="solution"><p>✓ Lösung: 4 × 3 = 12</p></div>
+                    <div class="example"><p>7 × 5 = ?</p><div class="solution"><p>✓ Lösung: 7 × 5 = 35</p></div>
+                    <div class="example"><p>6 × 8 = ?</p><div class="solution"><p>✓ Lösung: 6 × 8 = 48</p></div>
+                    <div class="example"><p>9 × 7 = ?</p><div class="solution"><p>✓ Lösung: 9 × 7 = 63</p></div>
+                    <div class="example"><p>12 × 10 = ?</p><div class="solution"><p>✓ Lösung: 12 × 10 = 120</p></div>
+                    <div class="example"><p>15 × 4 = ?</p><div class="solution"><p>✓ Lösung: 15 × 4 = 60</p></div>
+                </div>
+
+            <!-- Division -->
+            <div class="op-section">
+                <h3><i class="fas fa-divide"></i> La Division (القسمة)</h3>
+                <button class="operation-btn" onclick="this.nextElementSibling.classList.toggle('show')">
+                    <span>Exemples - أمثلة</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div style="display:none;">
+                    <div class="example"><p>20 ÷ 4 = ?</p><div class="solution"><p>✓ Lösung: 20 ÷ 4 = 5</p></div>
+                    <div class="example"><p>15 ÷ 3 = ?</p><div class="solution"><p>✓ Lösung: 15 ÷ 3 = 5</p></div>
+                    <div class="example"><p>36 ÷ 6 = ?</p><div class="solution"><p>✓ Lösung: 36 ÷ 6 = 6</p></div>
+                    <div class="example"><p>48 ÷ 8 = ?</p><div class="solution"><p>✓ Lösung: 48 ÷ 8 = 6</p></div>
+                    <div class="example"><p>100 ÷ 10 = ?</p><div class="solution"><p>✓ Lösung: 100 ÷ 10 = 10</p></div>
+                </div>
+
+            <!-- Opérations combinées -->
+            <div class="op-section">
+                <h3><i class="fas fa-calculator"></i> Opérations combinées (العمليات المركبة)</h3>
+                <button class="operation-btn" onclick="this.nextElementSibling.classList.toggle('show')">
+                    <span>Exemples - أمثلة</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div style="display:none;">
+                    <div class="example"><p>2 + 3 × 4 = ?</p><div class="solution"><p>✓ Lösung: 2 + 12 = 14 (× قبل +)</p></div>
+                    <div class="example"><p>10 - 2 × 3 = ?</p><div class="solution"><p>✓ Lösung: 10 - 6 = 4</p></div>
+                    <div class="example"><p>(5 + 3) × 2 = ?</p><div class="solution"><p>✓ Lösung: 8 × 2 = 16</p></div>
+                    <div class="example"><p>20 ÷ (2 + 3) = ?</p><div class="solution"><p>✓ Lösung: 20 ÷ 5 = 4</p></div>
+                </div>
+
+            <!-- Exercices pratiques -->
+            <div class="op-section">
+                <h3><i class="fas fa-pencil-alt"></i> Exercices pratiques (تمارين عملية)</h3>
+                <button class="operation-btn" onclick="this.nextElementSibling.classList.toggle('show')">
+                    <span>Pratique - تدرب</span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div style="display:none;">
+                    <div class="example"><p>1) 8 + 7 = ?</p><div class="solution"><p>Réponse: 15</p></div>
+                    <div class="example"><p>2) 14 - 6 = ?</p><div class="solution"><p>Réponse: 8</p></div>
+                    <div class="example"><p>3) 6 × 6 = ?</p><div class="solution"><p>Réponse: 36</p></div>
+                    <div class="example"><p>4) 42 ÷ 7 = ?</p><div class="solution"><p>Réponse: 6</p></div>
+                    <div class="example"><p>5) 3 + 4 × 2 = ?</p><div class="solution"><p>Réponse: 11</p></div>
+                    <div class="example"><p>6) 15 + 25 = ?</p><div class="solution"><p>Réponse: 40</p></div>
+                    <div class="example"><p>7) 9 × 5 = ?</p><div class="solution"><p>Réponse: 45</p></div>
+                    <div class="example"><p>8) 80 - 35 = ?</p><div class="solution"><p>Réponse: 45</p></div>
+                </div>
+        </div>
+
+    <script>
+        function showMathLesson() { document.getElementById('lesson-detail').classList.add('active'); }
+        function closeLessonDetail() { document.getElementById('lesson-detail').classList.remove('active'); }
+        
+        const firebaseConfig = { apiKey: "AIzaSyAJHrIvg_X4cyUlgzIq0HtACHfx7xoohvk", authDomain: "student-fe723.firebaseapp.com", projectId: "student-fe723", storageBucket: "student-fe723.firebasestorage.app", messagingSenderId: "716993183092", appId: "1:716993183092:web:e8e99d8b66b91a6e430021", measurementId: "G-BEQ2VGHX03" };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+auth.onAuthStateChanged(function(user) { 
+            if (!user) window.location.href = 'login.html'; 
+            else {
+                var db = firebase.firestore();
+                db.collection('users').doc(user.uid).get().then(function(doc) {
+                    var name = 'طالب';
+                    if (doc.exists && doc.data().displayName) name = doc.data().displayName;
+                    else if (user.displayName) name = user.displayName;
+                    document.getElementById('user-name').textContent = name;
+                });
+            }
+        });
+        document.getElementById('logout-btn').addEventListener('click', function() { firebase.auth().signOut().then(function() { window.location.href = 'login.html'; }); });
+    </script>
+</body>
+</html>

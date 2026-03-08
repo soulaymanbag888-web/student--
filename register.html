@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنشاء حساب - موقع التلاميد</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+        body { background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; color: #fff; }
+        .register-container { width: 100%; max-width: 400px; }
+        .login-header { text-align: center; margin-bottom: 20px; }
+        .logo-container { width: 70px; height: 70px; background: linear-gradient(135deg, #6C5CE7, #A29BFE); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 28px; }
+        .login-header h1 { font-size: 1.6rem; background: linear-gradient(135deg, #fff, #A29BFE); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px; }
+        .login-header p { color: #A29BFE; font-size: 0.9rem; }
+        .login-box { background: rgba(255,255,255,0.1); backdrop-filter: blur(20px); border-radius: 18px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .login-box h2 { text-align: center; margin-bottom: 18px; font-size: 1.3rem; }
+        .input-group { margin-bottom: 12px; position: relative; }
+        .input-group label { display: block; margin-bottom: 6px; color: #A29BFE; font-weight: 500; font-size: 0.85rem; }
+        .input-group input { width: 100%; padding: 11px 14px; border: 2px solid rgba(255,255,255,0.1); border-radius: 10px; background: rgba(255,255,255,0.05); color: #fff; font-size: 0.9rem; }
+        .input-group input:focus { outline: none; border-color: #6C5CE7; }
+        .input-group input::placeholder { color: rgba(255,255,255,0.4); }
+        .input-group i:first-of-type { position: absolute; right: 12px; top: 33px; color: #A29BFE; }
+        .toggle-password { position: absolute; left: 12px; top: 33px; cursor: pointer; color: #A29BFE; }
+        .student-id-input { display: flex; align-items: center; gap: 6px; }
+        .id-prefix { background: #6C5CE7; padding: 11px 12px; border-radius: 10px; font-weight: bold; font-size: 0.85rem; }
+        .student-id-input input { text-align: center; max-width: 70px; }
+        .input-group small { display: block; margin-top: 4px; color: #A29BFE; font-size: 0.75rem; }
+        .submit-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, #6C5CE7, #A29BFE); border: none; border-radius: 12px; color: white; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 8px; }
+        .register-link { width: 100%; padding: 12px; background: transparent; border: 2px solid #6C5CE7; border-radius: 12px; color: #fff; font-size: 0.85rem; font-weight: 600; cursor: pointer; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+        .alert { padding: 11px 14px; border-radius: 10px; margin-bottom: 15px; display: none; align-items: center; gap: 10px; font-size: 0.85rem; }
+        .alert-success { background: rgba(0,184,148,0.2); border: 1px solid #00B894; color: #00B894; }
+        .alert-error { background: rgba(225,112,85,0.2); border: 1px solid #E17055; color: #E17055; }
+        @media (max-width: 480px) { .login-box { padding: 16px; } .logo-container { width: 55px; height: 55px; font-size: 22px; } }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <div id="alert" class="alert"></div>
+        <div class="login-header">
+            <div class="logo-container"><i class="fas fa-user-graduate"></i></div>
+            <h1>إنشاء حساب جديد</h1>
+            <p>انضم إلى عائلة التلاميد</p>
+        </div>
+        <div class="login-box">
+            <h2>تسجيل البيانات</h2>
+            <form id="registerForm">
+                <div class="input-group">
+                    <label>اسم المستخدم</label>
+                    <input type="text" id="username" placeholder="أدخل اسمك الكامل" required>
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="input-group">
+                    <label>رقم الطالب</label>
+                    <div class="student-id-input">
+                        <span class="id-prefix">102568</span>
+                        <input type="text" id="studentId" maxlength="2" placeholder="00" required>
+                    </div>
+                    <small>أدخل الرقمين الأخيرين</small>
+                </div>
+                <div class="input-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" id="password" placeholder="أدخل كلمة المرور" required>
+                    <i class="fas fa-lock"></i>
+                    <i class="fas fa-eye toggle-password" onclick="togglePassword()"></i>
+                </div>
+                <div class="input-group">
+                    <label>تأكيد كلمة المرور</label>
+                    <input type="password" id="confirmPassword" placeholder="أعد إدخال كلمة المرور" required>
+                    <i class="fas fa-lock"></i>
+                </div>
+                <button type="submit" class="submit-btn"><i class="fas fa-user-plus"></i> إنشاء الحساب</button>
+            </form>
+            <a href="login.html" class="register-link"><i class="fas fa-sign-in-alt"></i> لديك حساب؟ سجل دخولك</a>
+        </div>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAJHrIvg_X4cyUlgzIq0HtACHfx7xoohvk",
+            authDomain: "student-fe723.firebaseapp.com",
+            projectId: "student-fe723",
+            storageBucket: "student-fe723.firebasestorage.app",
+            messagingSenderId: "716993183092",
+            appId: "1:716993183092:web:e8e99d8b66b91a6e430021",
+            measurementId: "G-BEQ2VGHX03"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        function showAlert(message, type) {
+            var alertDiv = document.getElementById('alert');
+            alertDiv.className = 'alert alert-' + type;
+            alertDiv.innerHTML = '<i class="fas fa-check-circle"></i><span>' + message + '</span>';
+            alertDiv.style.display = 'flex';
+            setTimeout(function() { alertDiv.style.display = 'none'; }, 3000);
+        }
+        function togglePassword() {
+            var p = document.getElementById('password');
+            p.type = p.type === 'password' ? 'text' : 'password';
+        }
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var username = document.getElementById('username').value;
+            var studentId = document.getElementById('studentId').value;
+            var password = document.getElementById('password').value;
+            var confirmPassword = document.getElementById('confirmPassword').value;
+            if (password !== confirmPassword) { showAlert('كلمات المرور غير متطابقة', 'error'); return; }
+            if (studentId.length !== 2) { showAlert('يرجى إدخال رقمين فقط', 'error'); return; }
+            var fullStudentId = '102568' + studentId;
+            auth.createUserWithEmailAndPassword(fullStudentId + '@student.com', password)
+                .then(function(result) {
+                    db.collection('users').doc(result.user.uid).set({ displayName: username, studentId: fullStudentId, completedExercises: 0, timeSpent: 0, points: 0, streak: 0, createdAt: new Date() });
+                    showAlert('تم إنشاء حسابك بنجاح!', 'success');
+                    setTimeout(function() { window.location.href = 'home.html'; }, 1500);
+                })
+                .catch(function(error) {
+                    var msg = 'حدث خطأ';
+                    if (error.code === 'auth/email-already-in-use') msg = 'مسجل';
+                    showAlert(msg, 'error');
+                });
+        });
+        auth.onAuthStateChanged(function(user) { if (user) window.location.href = 'home.html'; });
+    </script>
+</body>
+</html>
